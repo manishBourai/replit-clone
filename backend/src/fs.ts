@@ -1,6 +1,8 @@
 import fs from "fs"
 import path from "path";
+import { logger } from "./logger.js";
 
+const log = logger.child({ module: "filesystem" });
 
 
 type FileNode = {
@@ -22,11 +24,10 @@ export function createFile(file: string) {
     fs.writeFileSync(file, "");
 }
 export function updateFile({file,data}:{file:string,data:string}) {
-  console.log(data,file);
   try {
     fs.writeFileSync(file, data); 
-  } catch (error) {
-    console.error("somthing went wrong");
+  } catch (err) {
+    log.error({ err, operation: "update-file" }, "Failed to update file");
     
   } 
 }
@@ -34,14 +35,12 @@ export function updateFile({file,data}:{file:string,data:string}) {
 export function getFileContent(file: string) {
    try {
      return fs.readFileSync(file, "utf-8");
-   } catch (error) {
-    console.error("somthing went wrong")
+   } catch (err) {
+    log.error({ err, operation: "read-file" }, "Failed to read file");
    }
 }
 
 export function buildFileTree(dirPath: string): FileNode[] {
-  console.log(dirPath);
-  
   try {
     const files = fs.readdirSync(dirPath);
     return files.map((file) => {
@@ -61,16 +60,17 @@ export function buildFileTree(dirPath: string): FileNode[] {
         path:`${dirPath}/${file}`
       };
     });
-  } catch (error) {
-    console.error("Error building file tree:", error);
+  } catch (err) {
+    log.error({ err, operation: "build-file-tree" }, "Failed to build file tree");
     return [];
   }
 }
-export  function deleteFolder(path:string){
+export function deleteFolder(path: string): boolean {
   try {
-  fs.rmSync(path, { recursive: true, force: true });
-  console.log(`Directory ${path} and its contents deleted synchronously.`);
-} catch (err) {
-  console.error(`Error deleting directory synchronously: ${err}`);
-}
+    fs.rmSync(path, { recursive: true, force: true });
+    return true;
+  } catch (err) {
+    log.error({ err, operation: "delete-folder" }, "Failed to delete folder");
+    return false;
+  }
 }

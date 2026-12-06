@@ -4,7 +4,7 @@ A full-stack Replit-style code workspace with a TypeScript backend and React + V
 
 ## Project Structure
 
-- `backend/` - Express + TypeScript backend, including sockets, Docker integration, and AWS S3 helper utilities.
+- `backend/` - Express + TypeScript backend, including sockets, Docker integration, and MinIO object storage utilities.
 - `frontend/` - React + Vite frontend with TypeScript, Tailwind-compatible tooling, and socket.io client support.
 
 ## Backend
@@ -14,7 +14,7 @@ A full-stack Replit-style code workspace with a TypeScript backend and React + V
 - Node.js + Express
 - TypeScript
 - Socket.io
-- AWS SDK for S3
+- MinIO
 - Dockerode
 - node-pty
 - dotenv
@@ -27,12 +27,16 @@ A full-stack Replit-style code workspace with a TypeScript backend and React + V
    pnpm install
    ```
 
-2. Create a `.env` file in `backend/` with the required AWS variables:
+2. Create a `.env` file in `backend/` with your MinIO connection settings:
    ```env
-   AWS_REGION=your-region
-   AWS_ACCESS_KEY=your-access-key
-   AWS_SECRET_KEY=your-secret-key
+   MINIO_ENDPOINT=localhost
+   MINIO_PORT=9000
+   MINIO_USE_SSL=false
+   MINIO_ACCESS_KEY=your-access-key
+   MINIO_SECRET_KEY=your-secret-key
+   MINIO_BUCKET=bourai-bucket
    ```
+   The configured bucket must already exist in MinIO.
 
 3. Start the backend:
    ```bash
@@ -41,6 +45,12 @@ A full-stack Replit-style code workspace with a TypeScript backend and React + V
 
 4. The backend listens on:
    - `http://localhost:3000`
+
+### Logging
+
+The backend writes logs to stdout and to rotating JSON files in `backend/logs/` (Pino names the active file `app.1.log`, then increments the number on rotation). Each file rotates at 10 MB; up to 7 files total are retained across restarts. Development stdout uses readable, colorized output; the file remains JSON. Set `NODE_ENV=production` for JSON on stdout too. `LOG_LEVEL` optionally sets the minimum level (`trace`, `debug`, `info`, `warn`, `error`, or `fatal`); it defaults to `debug` in development and `info` in production.
+
+HTTP responses include an `X-Request-ID` header. Valid incoming `X-Request-ID` values are preserved; otherwise the backend generates one. Error responses include the request ID and do not expose internal exception details. Logs omit request bodies, query strings, and terminal input/output, and redact common credential fields.
 
 ## Frontend
 
@@ -89,7 +99,7 @@ pnpm dev
 
 ## Notes
 
-- The backend expects AWS credentials in environment variables and uses a hard-coded S3 bucket name: `bourai-bucket`.
+- The backend reads and writes project files in the configured MinIO bucket (`bourai-bucket` by default).
 - CORS is enabled in the backend, allowing the frontend to communicate with the API during development.
 
 ## Useful Commands

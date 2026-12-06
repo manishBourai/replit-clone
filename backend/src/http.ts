@@ -1,6 +1,9 @@
-import { CopyS3, getFile, listProject } from "./s3.js"
+import { copyObjects, listProject } from "./minio.js"
 import { type Express, type Request, type Response} from "express"
 import Cors from "cors"
+import { logger } from "./logger.js"
+
+const log = logger.child({ module: "http" });
 
 export const httpInit= ( app:Express)=>{
 
@@ -8,9 +11,6 @@ export const httpInit= ( app:Express)=>{
 
 app.get("/file",async(req:Request,res:Response)=>{
    const name =req.query.name
-   console.log(req.params);
-   console.log(req.query.name);
-   
    const response= await listProject(`temp/code/${name}`,`./temp/code/${name}`)
    const data:any=response?.map((e)=>{
       return e.Key
@@ -20,8 +20,6 @@ app.get("/file",async(req:Request,res:Response)=>{
    })
 })
 app.post("/create",async(req:Request,res:Response)=>{
-   console.log(req.body);
-   
    const {language,name}=req.body
 
    if (!language||!name) {
@@ -30,7 +28,7 @@ app.post("/create",async(req:Request,res:Response)=>{
       })
    }
   try {
-    const response= await CopyS3(`temp/language/${language}/`,`temp/code/${name}/`)
+    const response= await copyObjects(`temp/language/${language}/`,`temp/code/${name}/`)
      const file= await listProject(`temp/code/${name}`,`./temp/code/${name}`)
    const data:any=response?.map((e)=>{
       return e.Key
@@ -38,9 +36,17 @@ app.post("/create",async(req:Request,res:Response)=>{
     res.status(201).json({
        data:data
     })
+    log.info(
+      { requestId: res.locals.requestId, language },
+      "Project created",
+    );
   } catch (error) {
+   log.error(
+      { err: error, requestId: res.locals.requestId, operation: "create-project" },
+      "Project creation failed",
+    );
    res.status(500).json({
-       data:error
+       data:"Failed to create project"
     })
   }
 })

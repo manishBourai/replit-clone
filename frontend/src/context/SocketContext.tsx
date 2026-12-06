@@ -28,7 +28,6 @@ export const SocketProvider: React.FC<SocketProviderProps> = ({ children, projec
     if (projectName) {
       const newSocket = initializeSocket(projectName);
       setSocket(newSocket);
-      console.log('Socket initialized with project:', projectName);
     }
 
     return () => {
